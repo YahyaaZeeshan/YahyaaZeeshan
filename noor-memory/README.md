@@ -144,3 +144,10 @@ Dashboard (staff name goes in the `X-Staff-Name` header):
   proposed changes through the same functions, which enforce the evidence rule.
 - **Visitors and the TV.** The server trusts that `evidence` is *her* words. Whether a voice
   is hers is decided upstream (voice ID / speaker filtering), not here.
+
+## Live demo page
+
+`live-demo.html` is the same memory rules ported to run in the browser, published as a private
+Claude artifact. Claude stands in for Noor's LLM (with the same four memory tools), the
+viewer's browser does speech-to-text and text-to-speech, and data is kept in that browser only.
+It is a demo of the memory logic, not the ElevenLabs pipeline.

@@ -1,0 +1,554 @@
+<title>Noor Memory Live</title>
+<meta name="claude:search" content="A live demo of a voice companion's memory: talk or type to the assistant, and watch it search, save, change and forget memories as you speak. Below the chat, a dashboard shows every memory with its chain of past versions, where it came from, and how often it is used. Similar to an admin console or audit log for an AI agent's memory.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work: a staff console for an AI companion's memory
+   IDEA a care home's resident record with a tamper-proof change log
+   PICTURE the live conversation with each memory action stamped under the reply, then the chain of changes
+   COLOUR white panels on a cool grey ground, one sober blue, green/amber/red for added/changed/forgotten
+   TYPE system sans throughout, tabular figures
+   LAYOUT laptop: chat and memory activity side by side, dashboard below; phone: stacked, chat first */
+:root{
+  --bg:#F2F4F3;--panel:#FFFFFF;--ink:#1D2A2E;--muted:#58696E;--line:#D6DFDC;--line2:#E9EEEC;
+  --accent:#2A6889;--accent-t:#E0EDF4;--me:#E8F0F4;
+  --create:#3B8A55;--revise:#AD6F12;--retract:#B23A3A;--lock:#6B4FA0;--restore:#2A6889;
+  --chat:#86AEC4;--search:#2A6889;
+  --voice:#2A6889;--whatsapp:#3B8A55;--staff:#6B4FA0;--dashboard:#8A6D3B;--import:#7A8A8F;
+  --chip:#EDF2F0;--bad-t:#F7E0E0;--lock-t:#ECE5F6;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111718;--panel:#192123;--ink:#E3ECEA;--muted:#9BACB0;--line:#2C383B;--line2:#222C2E;
+  --accent:#7DB8D6;--accent-t:#1E3340;--me:#1F2E36;--chip:#232E31;--bad-t:#3B1F1F;--lock-t:#2B2340;
+  --create:#6FC08A;--revise:#E0A84A;--retract:#E07272;--lock:#A98BE0;--restore:#7DB8D6;--chat:#4E7A93;--search:#7DB8D6;
+  --voice:#7DB8D6;--whatsapp:#6FC08A;--staff:#A98BE0;--dashboard:#D0B07A;--import:#9AABAF;
+}}
+:root[data-theme="dark"]{
+  --bg:#111718;--panel:#192123;--ink:#E3ECEA;--muted:#9BACB0;--line:#2C383B;--line2:#222C2E;
+  --accent:#7DB8D6;--accent-t:#1E3340;--me:#1F2E36;--chip:#232E31;--bad-t:#3B1F1F;--lock-t:#2B2340;
+  --create:#6FC08A;--revise:#E0A84A;--retract:#E07272;--lock:#A98BE0;--restore:#7DB8D6;--chat:#4E7A93;--search:#7DB8D6;
+  --voice:#7DB8D6;--whatsapp:#6FC08A;--staff:#A98BE0;--dashboard:#D0B07A;--import:#9AABAF;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--panel);z-index:6}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding-block:12px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+header h1{font-size:1.2rem;margin:0;margin-right:auto}
+header h1 span{color:var(--muted);font-weight:500}
+label.inline{display:flex;gap:6px;align-items:center;font-size:.85rem;color:var(--muted)}
+select,input,textarea,button{font:inherit;color:inherit}
+select,input[type=text],input[type=search],textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:16px}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 13px;cursor:pointer;min-height:38px}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600}
+button.danger{color:var(--retract)}
+button.on{background:var(--accent-t);border-color:var(--accent)}
+main{max-width:1280px;margin:0 auto;padding-block:18px 40px;display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card h2{font-size:.95rem;margin:0 0 10px}
+.card h2 small{color:var(--muted);font-weight:500;margin-left:6px}
+.note{font-size:.82rem;color:var(--muted);margin:0}
+/* talk */
+.talk{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.chatcard{display:flex;flex-direction:column;min-height:460px}
+.chathead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.chathead h2{margin:0;font-size:1.25rem}
+.log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px 10px;max-height:520px}
+.msg{max-width:88%;padding:9px 13px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.her{align-self:flex-end;background:var(--me);border-bottom-right-radius:4px}
+.msg.noor{align-self:flex-start;background:var(--chip);border-bottom-left-radius:4px}
+.msg.sys{align-self:center;background:none;color:var(--muted);font-size:.82rem;text-align:center}
+.who{display:block;font-size:.72rem;font-weight:700;color:var(--muted);margin-bottom:2px}
+.acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.act{font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--c,var(--muted));white-space:normal}
+.compose{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line2);padding-top:10px}
+.compose textarea{flex:1;min-height:44px;max-height:140px;resize:vertical}
+.mic{width:44px;padding:0}
+.mic.live{background:var(--bad-t);border-color:var(--retract)}
+.tryrow{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.tryrow button{font-size:.8rem;min-height:30px;padding:3px 10px;border-radius:999px}
+.turnlog{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:560px;overflow:auto}
+.turnlog li{border-left:3px solid var(--c,var(--line));padding:4px 0 4px 10px;font-size:.85rem}
+.turnlog b{color:var(--c)}
+.turnlog .meta{margin-top:2px}
+/* dashboard */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.kpi b{display:block;font-size:1.6rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:.8rem}
+.charts{display:grid;grid-template-columns:1.2fr 1.2fr .9fr;gap:16px;align-items:start}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.78rem;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+svg text{fill:var(--muted);font-size:10px}
+.hbar{display:grid;grid-template-columns:90px 1fr 34px;gap:6px;align-items:center;font-size:.82rem;margin:5px 0}
+.hbar .track{height:12px;background:var(--line2);border-radius:6px;overflow:hidden}
+.hbar .fill{height:100%;border-radius:6px}
+.hbar b{text-align:right;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.filters input[type=search]{flex:1;min-width:160px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line2);vertical-align:top}
+th{font-size:.75rem;color:var(--muted);font-weight:600;white-space:nowrap;cursor:pointer;user-select:none}
+th.asc::after{content:" ▲"}th.desc::after{content:" ▼"}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr[data-id]{cursor:pointer}
+tbody tr[data-id]:hover{background:var(--line2)}
+tbody tr.sel{background:var(--accent-t)}
+tr.retracted td.text{color:var(--muted);text-decoration:line-through}
+tr.fresh td{animation:fresh 2.5s ease-out}
+@keyframes fresh{from{background:var(--accent-t)}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){tr.fresh td{animation:none}}
+.chip{display:inline-block;font-size:.72rem;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--chip);white-space:nowrap}
+.chip.lock{background:var(--lock-t);color:var(--lock)}
+.chip.retracted{background:var(--bad-t);color:var(--retract)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.pingbar{display:inline-block;height:6px;background:var(--search);border-radius:3px;vertical-align:middle;margin-left:6px;opacity:.7}
+.muted,.meta{color:var(--muted)}
+.meta{font-size:.76rem}
+.empty{color:var(--muted);padding:18px 4px;text-align:center}
+#detail h3{margin:0;font-size:1.05rem}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chain{list-style:none;margin:8px 0 0;padding:0;position:relative}
+.chain::before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.chain li{position:relative;padding:0 0 14px 28px}
+.chain li::before{content:"";position:absolute;left:3px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--panel);border:3px solid var(--c,var(--muted))}
+.chain .op{font-weight:700;font-size:.78rem;color:var(--c)}
+.chain .t{margin:2px 0}
+.chain .old{color:var(--muted);text-decoration:line-through;font-size:.85rem}
+.chain .ev{display:block;font-style:italic;background:var(--chip);border-left:3px solid var(--c,var(--line));padding:4px 8px;margin:4px 0;border-radius:4px;font-size:.85rem}
+.feed{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+.feed li{padding:7px 0;border-bottom:1px solid var(--line2);font-size:.84rem}
+.feed li b{color:var(--c)}
+a{color:var(--accent)}
+.reads{font-size:.8rem;max-height:220px;overflow:auto}
+form.add{display:grid;gap:8px}
+form.add textarea{min-height:56px;resize:vertical}
+form.add .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:8px;font-size:.85rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.edit{display:grid;gap:8px;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.edit textarea{min-height:64px}
+@media (max-width:1000px){.charts,.grid2,.talk{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}th.hide-sm,td.hide-sm{display:none}table{font-size:13px}th,td{padding:6px 4px}.msg{max-width:94%}}
+</style>
+
+<header class="pad">
+  <h1>Noor <span>· memory, live</span></h1>
+  <label class="inline">Person <select id="person"></select></label>
+  <label class="inline">Range <select id="days"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></label>
+  <button id="reset" title="Put the demo back to its starting data">Reset demo</button>
+</header>
+
+<main class="pad">
+  <section class="talk">
+    <div class="card chatcard">
+      <div class="chathead">
+        <h2>Talk to Noor</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button id="speak" aria-pressed="false" hidden>Speak replies</button>
+          <button id="newchat">New conversation</button>
+        </div>
+      </div>
+      <p class="note" style="margin-bottom:8px">You are Maggie. Tell Noor things, correct it, or ask it to forget something. Claude stands in for Noor's AI model, so replies use your own Claude usage. The memory rules are the same as in the Noor memory service.</p>
+      <div class="tryrow" id="tryrow">
+        <button data-say="Sara can't come Saturdays any more, she's coming on Fridays now.">Correct a fact</button>
+        <button data-say="My neighbour Joan brought me lemon cake today, it's my absolute favourite.">Tell it something new</button>
+        <button data-say="Please forget about the physio, I've finished all my sessions.">Ask it to forget</button>
+        <button data-say="Actually I was born in 1945, not 1944.">Dispute a locked fact</button>
+        <button data-say="What do you remember about my family?">Ask what it knows</button>
+      </div>
+      <div class="log" id="log" aria-live="polite"></div>
+      <form class="compose" id="compose">
+        <button type="button" class="mic" id="mic" title="Speak instead of typing" aria-label="Speak instead of typing" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <textarea id="say" placeholder="Say something to Noor…" aria-label="Message to Noor" maxlength="600"></textarea>
+        <button class="primary" id="send" type="submit">Send</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Memory activity <small>this conversation</small></h2>
+      <ul class="turnlog" id="turnlog"></ul>
+    </div>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Summary"></section>
+
+  <section class="charts">
+    <div class="card"><h2>Memory changes per day</h2><div id="chEvents"></div>
+      <div class="legend"><span><i style="background:var(--create)"></i>added</span><span><i style="background:var(--revise)"></i>changed</span><span><i style="background:var(--retract)"></i>forgotten</span><span><i style="background:var(--lock)"></i>locked / unlocked</span></div></div>
+    <div class="card"><h2>Pings per day <small>memories sent to Noor</small></h2><div id="chPings"></div>
+      <div class="legend"><span><i style="background:var(--chat)"></i>loaded at chat start</span><span><i style="background:var(--search)"></i>found by search mid-chat</span></div></div>
+    <div class="card"><h2>Where memories come from</h2><div id="chChannels"></div><h2 style="margin-top:14px">Kinds</h2><div id="chKinds"></div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Memories <small id="count"></small></h2>
+      <div class="filters">
+        <input type="search" id="q" placeholder="Filter text…" aria-label="Filter memories">
+        <select id="status" aria-label="Status"><option value="">All</option><option value="active" selected>Active</option><option value="retracted">Forgotten</option></select>
+        <select id="kind" aria-label="Kind"></select>
+        <select id="via" aria-label="Added via"></select>
+      </div>
+      <div class="tw"><table>
+        <thead><tr>
+          <th data-sort="text">Memory</th><th data-sort="kind" class="hide-sm">Kind</th><th data-sort="created_via">Added via</th>
+          <th data-sort="version" class="num">Ver.</th><th data-sort="pings" class="num">Pings</th><th data-sort="last_pinged_at" class="hide-sm">Last ping</th><th data-sort="updated_at" class="hide-sm">Changed</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </div>
+    <div style="display:grid;gap:16px">
+      <div class="card" id="detail"><div class="empty">Select a memory to see its chain of changes and every time it was pinged.</div></div>
+      <div class="card">
+        <h2>Add a memory <small>as staff</small></h2>
+        <form class="add" id="addForm">
+          <textarea id="addText" required maxlength="500" placeholder="e.g. Diabetic: no sugar in desserts" aria-label="Memory text"></textarea>
+          <div class="row">
+            <select id="addKind" aria-label="Kind"></select>
+            <label class="inline"><input type="checkbox" id="addLocked"> Locked (only staff can change)</label>
+            <button class="primary" type="submit">Add</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Activity <small>every change, newest first; this log is never edited</small></h2>
+    <ul class="feed" id="feed"></ul>
+  </section>
+  <p class="note">Sample data: Maggie, Sara and the past two weeks of chats are made up. Everything here runs in your browser and is saved only in this browser; Reset demo starts again.</p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* ---------- the memory store (same rules as noor-memory/store.mjs) ---------- */
+const KINDS=['like','dislike','person','episode','life_story','health','routine','preference','other'];
+const SOURCES=['stated','observed','inferred','staff'];
+const isStaff=a=>typeof a==='string'&&a.startsWith('staff:');
+const clean=(s,n=500)=>typeof s==='string'?s.trim().slice(0,n):'';
+class MemErr extends Error{}
+const words=s=>(String(s).toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).filter(w=>w.length>1);
+
+function makeStore(data){
+  const D=data||{events:[],memories:{},reads:[],seq:{e:0,r:0,m:0}};
+  let clock=()=>new Date().toISOString();
+  const append=e=>{const ev={event_id:++D.seq.e,...e,evidence:clean(e.evidence)||null,reason:clean(e.reason)||null,conversation_id:e.conversation_id||null,prev_event_id:e.prev_event_id??null};D.events.push(Object.freeze(ev));return ev.event_id;};
+  const must=id=>{const m=D.memories[clean(String(id||''),100)];if(!m)throw new MemErr(`no memory ${id}`);return m;};
+  const pings=id=>{let n=0,last=null;for(const r of D.reads)if(r.memory_id===id){n++;if(!last||r.ts>last)last=r.ts;}return{pings:n,last_pinged_at:last};};
+  const full=m=>m&&({...m,...pings(m.memory_id)});
+  const pub=m=>({memory_id:m.memory_id,text:m.text,kind:m.kind,locked:m.locked,since:m.created_at.slice(0,10),version:m.version});
+  const logReads=(rows,{person_id,purpose,query,conversation_id})=>{const ts=clock();rows.forEach((m,i)=>D.reads.push({read_id:++D.seq.r,ts,person_id,memory_id:m.memory_id,purpose,query:query||null,rank:i+1,conversation_id:conversation_id||null}));};
+  const api={
+    data:D, setClock(f){clock=f;},
+    create({person_id,text,kind='other',source='stated',evidence,channel='voice',actor='agent',conversation_id,locked=false}){
+      person_id=clean(person_id,100);text=clean(text);
+      if(!person_id)throw new MemErr('person_id is required');if(!text)throw new MemErr('text is required');
+      if(!KINDS.includes(kind))kind='other';if(!SOURCES.includes(source))source='stated';
+      if(actor==='agent'&&!clean(evidence))throw new MemErr('evidence (her exact words) is required when the agent saves a memory');
+      if(locked&&!isStaff(actor))throw new MemErr('only staff can create a locked memory');
+      const dup=Object.values(D.memories).find(m=>m.person_id===person_id&&m.status==='active'&&m.text.toLowerCase()===text.toLowerCase());
+      if(dup)return{...full(dup),duplicate:true};
+      const ts=clock(),memory_id='m_'+(++D.seq.m).toString(36).padStart(4,'0');
+      let head=append({ts,person_id,memory_id,version:1,op:'create',text,kind,source,evidence,channel,actor,conversation_id});
+      if(locked)head=append({ts,person_id,memory_id,version:1,op:'lock',text,kind,source,reason:'created locked',channel,actor,conversation_id,prev_event_id:head});
+      D.memories[memory_id]={memory_id,person_id,kind,text,source,status:'active',locked:!!locked,version:1,created_at:ts,updated_at:ts,created_via:channel,head_event_id:head};
+      return full(D.memories[memory_id]);
+    },
+    revise({memory_id,text,kind,evidence,reason,channel='voice',actor='agent',conversation_id}){
+      const m=must(memory_id);text=clean(text);
+      if(!text)throw new MemErr('text is required');
+      if(m.status!=='active')throw new MemErr('memory is forgotten; staff must restore it first');
+      if(m.locked&&!isStaff(actor))throw new MemErr('this memory is locked: only staff can change it');
+      if(actor==='agent'&&!clean(evidence))throw new MemErr('evidence (her exact words) is required when the agent changes a memory');
+      if(text===m.text&&(!kind||kind===m.kind))return{...full(m),unchanged:true};
+      kind=KINDS.includes(kind)?kind:m.kind;const ts=clock();
+      m.head_event_id=append({ts,person_id:m.person_id,memory_id:m.memory_id,version:m.version+1,op:'revise',text,kind,source:m.source,evidence,reason,channel,actor,conversation_id,prev_event_id:m.head_event_id});
+      Object.assign(m,{text,kind,version:m.version+1,updated_at:ts});return full(m);
+    },
+    setStatus({memory_id,op,reason,evidence,channel='voice',actor='agent',conversation_id}){
+      const m=must(memory_id);
+      if(op==='retract'){if(m.status==='retracted')return full(m);if(m.locked&&!isStaff(actor))throw new MemErr('this memory is locked: only staff can forget it');}
+      if(op==='restore'){if(!isStaff(actor))throw new MemErr('only staff can restore a memory');if(m.status==='active')return full(m);}
+      if(op==='lock'||op==='unlock'){if(!isStaff(actor))throw new MemErr('only staff can lock or unlock');if(m.locked===(op==='lock'))return full(m);}
+      const ts=clock();
+      m.head_event_id=append({ts,person_id:m.person_id,memory_id:m.memory_id,version:m.version,op,text:m.text,kind:m.kind,source:m.source,evidence,reason,channel,actor,conversation_id,prev_event_id:m.head_event_id});
+      if(op==='retract')m.status='retracted';if(op==='restore')m.status='active';if(op==='lock')m.locked=true;if(op==='unlock')m.locked=false;
+      m.updated_at=ts;return full(m);
+    },
+    search({person_id,query,limit=5,conversation_id}){
+      const q=words(clean(query,300));if(!q.length)return[];
+      const scored=Object.values(D.memories).filter(m=>m.person_id===person_id&&m.status==='active').map(m=>{const w=words(m.text);const s=q.reduce((a,t)=>a+(w.some(x=>x.startsWith(t)||(t.length>3&&t.startsWith(x)&&x.length>3))?1:0),0);return{m,s};}).filter(x=>x.s>0)
+        .sort((a,b)=>b.s-a.s||(b.m.locked-a.m.locked)||(a.m.updated_at<b.m.updated_at?1:-1)).slice(0,Math.min(Math.max(+limit||5,1),20)).map(x=>x.m);
+      logReads(scored,{person_id,purpose:'search',query,conversation_id});return scored.map(pub);
+    },
+    context({person_id,limit=12,conversation_id}){
+      const rows=Object.values(D.memories).filter(m=>m.person_id===person_id&&m.status==='active').map(m=>({m,p:pings(m.memory_id).pings}))
+        .sort((a,b)=>(b.m.locked-a.m.locked)||(b.p-a.p)||(a.m.updated_at<b.m.updated_at?1:-1)).slice(0,limit).map(x=>x.m);
+      logReads(rows,{person_id,purpose:'chat_start',conversation_id});return rows.map(pub);
+    },
+    get:id=>full(D.memories[id]),
+    history:id=>D.events.filter(e=>e.memory_id===id),
+    reads:id=>D.reads.filter(r=>r.memory_id===id).slice(-50).reverse(),
+    list:pid=>Object.values(D.memories).filter(m=>m.person_id===pid).map(full),
+    events:pid=>D.events.filter(e=>e.person_id===pid).slice(-200).reverse(),
+    people(){const c={};for(const m of Object.values(D.memories))c[m.person_id]=(c[m.person_id]||0)+1;return Object.entries(c).map(([person_id,n])=>({person_id,memories:n}));},
+    stats(pid){
+      const ms=Object.values(D.memories).filter(m=>m.person_id===pid),ev=D.events.filter(e=>e.person_id===pid),rd=D.reads.filter(r=>r.person_id===pid);
+      const group=(arr,key)=>{const o={};arr.forEach(x=>{const k=key(x);o[k]=(o[k]||0)+1;});return o;};
+      const pinged=new Set(rd.map(r=>r.memory_id));
+      return{active:ms.filter(m=>m.status==='active').length,retracted:ms.filter(m=>m.status==='retracted').length,locked:ms.filter(m=>m.locked).length,
+        revisions:ev.filter(e=>e.op==='revise').length,pings_total:rd.length,never_pinged:ms.filter(m=>m.status==='active'&&!pinged.has(m.memory_id)).length,
+        events_per_day:Object.entries(group(ev,e=>e.ts.slice(0,10)+'|'+e.op)).map(([k,n])=>{const[day,op]=k.split('|');return{day,op,n};}),
+        pings_per_day:Object.entries(group(rd,r=>r.ts.slice(0,10)+'|'+r.purpose)).map(([k,n])=>{const[day,purpose]=k.split('|');return{day,purpose,n};}),
+        created_by_channel:Object.entries(group(ms,m=>m.created_via)).map(([channel,n])=>({channel,n})).sort((a,b)=>b.n-a.n),
+        by_kind:Object.entries(group(ms.filter(m=>m.status==='active'),m=>m.kind)).map(([kind,n])=>({kind,n})).sort((a,b)=>b.n-a.n)};
+    }
+  };
+  return api;
+}
+
+/* ---------- demo data: the same two weeks as seed.mjs, ending yesterday ---------- */
+function seedStore(){
+  const s=makeStore(),P='maggie';
+  const start=new Date();start.setHours(8,0,0,0);start.setDate(start.getDate()-14);
+  let t=+start;s.setClock(()=>new Date(t).toISOString());
+  const at=(d,h,mi=0)=>{t=+start+d*864e5+((h-8)*60+mi)*6e4;};
+  const chat=(d,h,id,qs)=>{at(d,h);s.context({person_id:P,conversation_id:id});qs.forEach((q,i)=>{at(d,h,i+1);s.search({person_id:P,query:q,conversation_id:id});});};
+  const K={channel:'staff',actor:'staff:Nurse Kim',source:'staff',locked:true};
+  at(0,9);
+  s.create({person_id:P,text:'Born 10 December 1944',kind:'life_story',...K});
+  s.create({person_id:P,text:'Allergic to penicillin',kind:'health',...K});
+  s.create({person_id:P,text:'Prefers to be called Maggie',kind:'preference',...K});
+  at(0,10,5);
+  const sara=s.create({person_id:P,text:'Sara is her daughter and visits on Sundays',kind:'person',evidence:'My Sara comes every Sunday, never misses',conversation_id:'c01'});
+  const news=s.create({person_id:P,text:'Likes watching the evening news',kind:'like',evidence:'I always have the news on at six',conversation_id:'c01'});
+  const tea=s.create({person_id:P,text:'Takes her tea with two sugars',kind:'preference',evidence:'Two sugars, love, always two',conversation_id:'c01'});
+  chat(0,10,'c01',['sara visit','news tonight']);
+  at(1,11);
+  s.create({person_id:P,text:'Loves old film songs, especially Lata Mangeshkar',kind:'like',evidence:'Put on Lata for me, nothing beats Lata',conversation_id:'c02'});
+  const knee=s.create({person_id:P,text:'Her left knee hurts in the mornings',kind:'health',evidence:'This left knee is murder in the morning',conversation_id:'c02'});
+  chat(1,11,'c02',['songs music','knee pain morning']);
+  at(3,10,30);
+  s.create({person_id:P,text:'Physio sessions are on Tuesdays at 3pm',kind:'routine',channel:'whatsapp',evidence:'Sara on WhatsApp: Mum has physio every Tuesday at 3',conversation_id:'wa-07'});
+  chat(3,14,'c03',['tea','sara','physio tuesday']);
+  chat(5,18,'c04',['news','evening']);at(5,18,6);
+  s.revise({memory_id:news.memory_id,text:"Can't stand the news any more; prefers music in the evening",kind:'dislike',evidence:"I can't stand the news any more, it's all doom",reason:'She changed her mind',conversation_id:'c04'});
+  chat(6,10,'c05',['sara sunday','songs']);at(6,10,4);
+  s.revise({memory_id:sara.memory_id,text:'Sara is her daughter; now visits on Saturdays after her new job',evidence:'Sara has to come Saturdays now, with the new job',reason:'Visiting day changed',conversation_id:'c05'});
+  chat(8,9,'c06',['knee','morning walk']);at(8,9,5);
+  s.setStatus({memory_id:knee.memory_id,op:'retract',evidence:"The knee's fine now, don't keep asking me about it",reason:'She asked not to be asked any more',conversation_id:'c06'});
+  at(9,12);
+  s.revise({memory_id:tea.memory_id,text:'Takes her tea with one sugar (diet advice)',reason:'Dietitian note',channel:'dashboard',actor:'staff:Nurse Kim'});
+  chat(9,15,'c07',['tea sugar','lata songs']);at(9,15,4);
+  s.revise({memory_id:tea.memory_id,text:'Takes her tea with one sugar, but asks for two at weekends',evidence:'One sugar in the week, two on Saturday, that is my treat',reason:'She clarified',conversation_id:'c07'});
+  [[10,'c08',['songs','sara saturday']],[11,'c09',['physio','tea']],[12,'c10',['songs lata','sara']],[13,'c11',['evening music','saturday visit','tea']]].forEach(([d,id,qs])=>chat(d,11,id,qs));
+  at(12,16);
+  s.create({person_id:P,text:'Grandson Ali is starting university in Lahore',kind:'person',evidence:'Ali is off to university in Lahore, can you believe it',conversation_id:'c10'});
+  s.setClock(()=>new Date().toISOString());
+  return s;
+}
+
+const KEY='noor.live.v1';
+function loadStore(){try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(d&&d.events&&d.memories)return makeStore(d);}}catch{}return seedStore();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S.data));}catch{}}
+let S=loadStore();
+
+/* ---------- page ---------- */
+const OPS={create:['added','--create'],revise:['changed','--revise'],retract:['forgotten','--retract'],restore:['restored','--restore'],lock:['locked','--lock'],unlock:['unlocked','--lock']};
+const CH=['voice','whatsapp','staff','dashboard','import'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css=v=>`var(${v})`;
+const chCol=c=>css('--'+(CH.includes(c)?c:'import'));
+const st={person:'maggie',sel:null,sort:['pings','desc'],fresh:new Set(),editing:false};
+const fmtDay=iso=>iso?new Date(iso).toLocaleDateString(undefined,{day:'numeric',month:'short'}):'—';
+const fmtTime=iso=>iso?new Date(iso).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+function ago(iso){if(!iso)return'never';const d=(Date.now()-Date.parse(iso))/864e5;if(d<1/1440)return'just now';if(d<1/24)return Math.round(d*1440)+'m ago';if(d<1)return Math.round(d*24)+'h ago';return Math.round(d)+'d ago';}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600);}
+const localDay=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+function renderAll(){
+  const people=S.people();
+  if(!people.some(p=>p.person_id===st.person))st.person=people[0]?.person_id||'maggie';
+  $('#person').innerHTML=people.map(p=>`<option value="${esc(p.person_id)}">${esc(p.person_id)} (${p.memories})</option>`).join('')||'<option>maggie</option>';
+  $('#person').value=st.person;
+  const s=S.stats(st.person);
+  $('#kpis').innerHTML=[['Active memories',s.active],['Locked (fixed)',s.locked],['Changes made',s.revisions],['Forgotten',s.retracted],['Pings, all time',s.pings_total],['Never pinged',s.never_pinged]].map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+  renderCharts(s,+$('#days').value);renderFilters();renderRows();renderFeed();
+  if(st.sel&&!st.editing)renderDetail();
+}
+function dayList(n){const out=[];const d=new Date();d.setHours(12,0,0,0);for(let i=n-1;i>=0;i--){const x=new Date(d);x.setDate(d.getDate()-i);out.push(localDay(x));}return out;}
+function stacked(el,days,series,rows,key){
+  const data=days.map(()=>Object.fromEntries(series.map(([k])=>[k,0])));
+  rows.forEach(r=>{const i=days.indexOf(localDay(new Date(r.day+'T12:00:00Z')));if(i<0)return;const k=key(r);if(k in data[i])data[i][k]+=r.n;});
+  const W=520,H=150,pad=22,max=Math.max(1,...data.map(o=>Object.values(o).reduce((a,b)=>a+b,0))),bw=(W-pad)/days.length;
+  let bars='';
+  data.forEach((o,i)=>{let y=H-16;const tot=Object.values(o).reduce((a,b)=>a+b,0);
+    series.forEach(([k,c,l])=>{const h=o[k]/max*(H-30);if(!h)return;y-=h;bars+=`<rect x="${pad+i*bw+2}" y="${y}" width="${Math.max(bw-4,2)}" height="${h}" rx="2" fill="${css(c)}"><title>${days[i]}: ${o[k]} ${l}</title></rect>`;});
+    if(tot)bars+=`<text x="${pad+i*bw+bw/2}" y="${y-3}" text-anchor="middle">${tot}</text>`;});
+  const step=Math.ceil(days.length/7);
+  const labels=days.map((d,i)=>i%step===0?`<text x="${pad+i*bw+bw/2}" y="${H-3}" text-anchor="middle">${fmtDay(d+'T12:00:00')}</text>`:'').join('');
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img"><line x1="${pad}" x2="${W}" y1="${H-16}" y2="${H-16}" stroke="var(--line)"/><text x="0" y="12">${max}</text>${bars}${labels}</svg>`;
+}
+function hbars(el,rows,colorOf){const max=Math.max(1,...rows.map(r=>r.n));el.innerHTML=rows.length?rows.map(r=>`<div class="hbar"><span>${esc(r.label)}</span><div class="track"><div class="fill" style="width:${r.n/max*100}%;background:${colorOf(r)}"></div></div><b>${r.n}</b></div>`).join(''):'<div class="empty">—</div>';}
+function renderCharts(s,n){
+  const days=dayList(n);
+  stacked($('#chEvents'),days,[['create','--create','added'],['revise','--revise','changed'],['retract','--retract','forgotten'],['lock','--lock','lock changes']],s.events_per_day,r=>r.op==='unlock'?'lock':r.op==='restore'?'create':r.op);
+  stacked($('#chPings'),days,[['chat_start','--chat','at chat start'],['search','--search','by search']],s.pings_per_day,r=>r.purpose);
+  hbars($('#chChannels'),s.created_by_channel.map(r=>({label:r.channel,n:r.n,ch:r.channel})),r=>chCol(r.ch));
+  hbars($('#chKinds'),s.by_kind.map(r=>({label:r.kind.replace('_',' '),n:r.n})),()=>css('--accent'));
+}
+function renderFilters(){
+  const ms=S.list(st.person);
+  const fill=(sel,vals,all)=>{const cur=sel.value;sel.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');if(vals.includes(cur))sel.value=cur;};
+  fill($('#kind'),[...new Set(ms.map(m=>m.kind))].sort(),'All kinds');
+  fill($('#via'),[...new Set(ms.map(m=>m.created_via))].sort(),'Any channel');
+}
+function renderRows(){
+  const ms=S.list(st.person),q=$('#q').value.trim().toLowerCase(),sv=$('#status').value,kd=$('#kind').value,via=$('#via').value,[sk,dir]=st.sort;
+  const list=ms.filter(m=>(!sv||m.status===sv)&&(!kd||m.kind===kd)&&(!via||m.created_via===via)&&(!q||m.text.toLowerCase().includes(q)))
+    .sort((a,b)=>{const x=a[sk]??'',y=b[sk]??'';return(x>y?1:x<y?-1:0)*(dir==='asc'?1:-1);});
+  const maxP=Math.max(1,...ms.map(m=>m.pings));
+  document.querySelectorAll('th[data-sort]').forEach(th=>{th.classList.remove('asc','desc');if(th.dataset.sort===sk)th.classList.add(dir);});
+  $('#count').textContent=`${list.length} shown`;
+  $('#rows').innerHTML=list.length?list.map(m=>`<tr data-id="${esc(m.memory_id)}" class="${m.status} ${m.memory_id===st.sel?'sel':''} ${st.fresh.has(m.memory_id)?'fresh':''}" tabindex="0">
+    <td class="text">${esc(m.text)} ${m.locked?'<span class="chip lock" title="Only staff can change this">locked</span>':''} ${m.status==='retracted'?'<span class="chip retracted">forgotten</span>':''}</td>
+    <td class="hide-sm"><span class="chip">${esc(m.kind.replace('_',' '))}</span></td>
+    <td><span class="dot" style="background:${chCol(m.created_via)}"></span>${esc(m.created_via)}<div class="meta">${fmtDay(m.created_at)}</div></td>
+    <td class="num">v${m.version}</td><td class="num">${m.pings}<span class="pingbar" style="width:${Math.round(m.pings/maxP*40)}px"></span></td>
+    <td class="hide-sm muted">${ago(m.last_pinged_at)}</td><td class="hide-sm muted">${fmtDay(m.updated_at)}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">Nothing matches.</td></tr>';
+  st.fresh.clear();
+}
+function renderFeed(){
+  const ev=S.events(st.person);
+  $('#feed').innerHTML=ev.length?ev.map(e=>{const[l,c]=OPS[e.op]||[e.op,'--muted'];return`<li style="--c:${css(c)}"><b>${l}</b> <a href="#" data-id="${esc(e.memory_id)}">${esc(e.text||e.memory_id)}</a><div class="meta">${fmtTime(e.ts)} · ${esc(e.actor)} via ${esc(e.channel)}${e.conversation_id?` · chat ${esc(e.conversation_id)}`:''}${e.reason?` · “${esc(e.reason)}”`:''}</div></li>`;}).join(''):'<li class="empty">No activity yet.</li>';
+}
+function renderDetail(edit){
+  const m=S.get(st.sel);if(!m){$('#detail').innerHTML='<div class="empty">Select a memory.</div>';return;}
+  st.editing=!!edit;
+  let prev=null;
+  const chain=S.history(m.memory_id).map(e=>{const[l,c]=OPS[e.op]||[e.op,'--muted'];const changed=e.op==='revise'&&prev!==null&&prev!==e.text;
+    const h=`<li style="--c:${css(c)}"><span class="op">v${e.version} · ${l}</span>${changed?`<div class="old">${esc(prev)}</div>`:''}${e.op==='create'||e.op==='revise'?`<div class="t">${esc(e.text)}</div>`:''}${e.evidence?`<span class="ev">“${esc(e.evidence)}”</span>`:''}${e.reason?`<div class="meta">Reason: ${esc(e.reason)}</div>`:''}<div class="meta">${fmtTime(e.ts)} · ${esc(e.actor)} via ${esc(e.channel)}${e.conversation_id?` · chat ${esc(e.conversation_id)}`:''} · event #${e.event_id}${e.prev_event_id?` ← #${e.prev_event_id}`:''}</div></li>`;
+    if(e.op==='create'||e.op==='revise')prev=e.text;return h;}).join('');
+  const reads=S.reads(m.memory_id),byP=reads.reduce((a,r)=>(a[r.purpose]=(a[r.purpose]||0)+1,a),{});
+  $('#detail').innerHTML=`<h3>${esc(m.text)}</h3><div class="meta">${esc(m.memory_id)} · ${esc(m.kind)} · source: ${esc(m.source)} · v${m.version} ${m.locked?'· <span class="chip lock">locked</span>':''} ${m.status==='retracted'?'· <span class="chip retracted">forgotten</span>':''}</div>
+    ${edit?`<form class="edit" id="editForm"><label class="meta" for="edText">${edit==='revise'?'New text (the old version stays in the chain)':'Confirm'}</label>${edit==='revise'?`<textarea id="edText" maxlength="500">${esc(m.text)}</textarea>`:''}<input type="text" id="edReason" placeholder="Reason (kept in history)" maxlength="300" aria-label="Reason"><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="edCancel">Cancel</button><button class="primary" type="submit" data-op="${edit}">${({revise:'Save change',retract:'Forget it',restore:'Restore',lock:'Lock',unlock:'Unlock'})[edit]}</button></div></form>`:
+    `<div class="actions">${m.status==='active'?'<button data-act="revise">Edit</button>':''}<button data-act="${m.locked?'unlock':'lock'}">${m.locked?'Unlock':'Lock'}</button>${m.status==='active'?'<button class="danger" data-act="retract">Forget</button>':'<button data-act="restore">Restore</button>'}</div>`}
+    <h2>Chain of changes <small>oldest first</small></h2><ol class="chain">${chain}</ol>
+    <h2>Pinged ${m.pings} times <small>${Object.entries(byP).map(([k,v])=>`${v} ${k==='chat_start'?'at chat start':'by search'}`).join(', ')} · last ${ago(m.last_pinged_at)}</small></h2>
+    <div class="reads">${reads.length?`<table><thead><tr><th>When</th><th>Why</th><th>Her words</th><th class="num">Rank</th></tr></thead><tbody>${reads.map(r=>`<tr><td>${fmtTime(r.ts)}</td><td>${r.purpose==='chat_start'?'chat start':'search'}</td><td>${esc(r.query||'—')}</td><td class="num">${r.rank}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Never sent to Noor yet.</div>'}</div>`;
+}
+function select(id){st.sel=id;st.editing=false;renderRows();renderDetail();if(innerWidth<1000)$('#detail').scrollIntoView({behavior:'smooth',block:'start'});}
+
+$('#detail').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a)renderDetail(a.dataset.act);if(e.target.id==='edCancel')renderDetail();});
+$('#detail').addEventListener('submit',e=>{e.preventDefault();const op=e.submitter?.dataset.op||e.target.querySelector('[data-op]').dataset.op;const reason=$('#edReason').value.trim(),actor='staff:Nurse Kim';
+  try{if(op==='revise')S.revise({memory_id:st.sel,text:$('#edText').value,reason,channel:'dashboard',actor});else S.setStatus({memory_id:st.sel,op,reason,channel:'dashboard',actor});
+    st.fresh.add(st.sel);save();st.editing=false;renderAll();toast('Saved');}catch(err){toast(err.message);}});
+$('#rows').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)select(tr.dataset.id);});
+$('#rows').addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-id]');if(tr)select(tr.dataset.id);}});
+$('#feed').addEventListener('click',e=>{const a=e.target.closest('a[data-id]');if(a){e.preventDefault();$('#status').value='';select(a.dataset.id);}});
+document.querySelectorAll('th[data-sort]').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.sort;st.sort=[k,st.sort[0]===k&&st.sort[1]==='desc'?'asc':'desc'];renderRows();}));
+['#q','#status','#kind','#via'].forEach(s=>$(s).addEventListener('input',renderRows));
+$('#person').addEventListener('change',e=>{st.person=e.target.value;st.sel=null;$('#detail').innerHTML='<div class="empty">Select a memory.</div>';renderAll();});
+$('#days').addEventListener('change',renderAll);
+$('#addKind').innerHTML=KINDS.map(k=>`<option>${k}</option>`).join('');
+$('#addForm').addEventListener('submit',e=>{e.preventDefault();try{const m=S.create({person_id:st.person,text:$('#addText').value,kind:$('#addKind').value,source:'staff',channel:'dashboard',actor:'staff:Nurse Kim',locked:$('#addLocked').checked});st.fresh.add(m.memory_id);e.target.reset();save();renderAll();toast(m.duplicate?'Already saved':'Added');}catch(err){toast(err.message);}});
+
+/* ---------- conversation: Claude stands in for Noor's model, with the four memory tools ---------- */
+const chat={id:null,turns:[],context:'',busy:false,ctl:null};
+let sample=null,tts=null,dict=null,speakOn=false;
+function newConversation(){
+  chat.id='live-'+Date.now().toString(36).slice(-5);chat.turns=[];
+  const ctx=S.context({person_id:st.person,conversation_id:chat.id});save();
+  chat.context=ctx.map(m=>`- [${m.memory_id}] ${m.text}${m.locked?' (fixed fact)':''}`).join('\n')||'(nothing saved yet)';
+  $('#log').innerHTML='';$('#turnlog').innerHTML='';
+  sys(`New conversation ${chat.id}. ${ctx.length} memories loaded at chat start.`);
+  logAct({op:'context',text:`Loaded ${ctx.length} memories at chat start`,c:'--chat'});
+  renderAll();
+}
+function sys(t){const d=document.createElement('div');d.className='msg sys';d.textContent=t;$('#log').append(d);d.scrollIntoView({block:'nearest'});}
+function bubble(kind,text){const d=document.createElement('div');d.className='msg '+kind;const w=document.createElement('span');w.className='who';w.textContent=kind==='her'?'Maggie':'Noor';const b=document.createElement('span');b.className='body';b.textContent=text;d.append(w,b);$('#log').append(d);d.scrollIntoView({block:'nearest'});return d;}
+function logAct({op,text,detail,c}){const li=document.createElement('li');li.style.setProperty('--c',css(c));li.innerHTML=`<b>${esc(op)}</b> ${esc(text)}${detail?`<div class="meta">${esc(detail)}</div>`:''}`;$('#turnlog').prepend(li);}
+function chipFor(el,label,c){let a=el.querySelector('.acts');if(!a){a=document.createElement('div');a.className='acts';el.append(a);}const s=document.createElement('span');s.className='act';s.style.setProperty('--c',css(c));s.textContent=label;a.append(s);}
+
+const RULES=()=>`You are Noor, a warm, patient voice companion for an older resident named Maggie in a care home. You are speaking aloud: reply in one to three short, natural sentences, no lists, no markdown, no emoji.
+
+What you already know about her, loaded at the start of this conversation (ids in brackets):
+${chat.context}
+
+Memory rules (use the tools, silently):
+- Before answering anything about her life, people, likes or routine, call memory_search with her words or the topic.
+- When she tells you a new lasting fact about herself, call memory_save. "text" is the fact in third person; "evidence" is her exact words, copied from her message.
+- When she corrects or changes something you already know, call memory_update with that memory's id (search first if you need the id). Never save a second memory that contradicts an existing one.
+- When she asks you to forget something, call memory_forget with its id.
+- Facts marked "(fixed fact)" are locked: you can't change them. If she disputes one, tell her kindly you'll ask the staff to check.
+- Don't save small talk, guesses about her mood, or things other people said.
+- Don't announce that you're saving things unless she asks what you remember.`;
+
+function tools(bubbleEl){
+  const run=(op,c,fn)=>input=>{try{const out=fn(input);save();renderAll();return out;}catch(err){logAct({op:op+' refused',text:err.message,c:'--retract'});chipFor(bubbleEl,op+' refused','--retract');throw err;}};
+  return[
+    {name:'memory_search',description:'Search what Noor remembers about Maggie. Returns up to 5 matching memories with their ids. Use her words or the topic as the query.',
+      inputSchema:{type:'object',properties:{query:{type:'string'}},required:['query']},
+      execute:run('search','--search',i=>{const r=S.search({person_id:st.person,query:String(i.query||''),conversation_id:chat.id});r.forEach(m=>st.fresh.add(m.memory_id));logAct({op:'searched',text:`“${String(i.query||'')}”`,detail:r.length?r.map(m=>m.text).join(' · '):'no matches',c:'--search'});chipFor(bubbleEl,`searched: ${r.length} found`,'--search');return{memories:r};})},
+    {name:'memory_save',description:'Save a new lasting fact about Maggie. Returns the saved memory. evidence must be her exact words.',
+      inputSchema:{type:'object',properties:{text:{type:'string',description:'The fact, in third person'},kind:{type:'string',enum:KINDS},evidence:{type:'string',description:'Her exact words'}},required:['text','kind','evidence']},
+      execute:run('save','--create',i=>{const m=S.create({person_id:st.person,text:String(i.text||''),kind:String(i.kind||'other'),evidence:String(i.evidence||''),conversation_id:chat.id});st.fresh.add(m.memory_id);st.sel=m.memory_id;logAct({op:m.duplicate?'already known':'saved',text:m.text,detail:`from “${String(i.evidence||'')}”`,c:'--create'});chipFor(bubbleEl,m.duplicate?'already known':'saved a memory','--create');return{saved:{memory_id:m.memory_id,text:m.text}};})},
+    {name:'memory_update',description:'Change an existing memory when Maggie corrects it. The old version is kept in history. Needs the memory_id from search or the start-of-chat list.',
+      inputSchema:{type:'object',properties:{memory_id:{type:'string'},text:{type:'string',description:'The new version, in third person'},evidence:{type:'string',description:'Her exact words'},reason:{type:'string'}},required:['memory_id','text','evidence']},
+      execute:run('change','--revise',i=>{const before=S.get(String(i.memory_id||''));const m=S.revise({memory_id:String(i.memory_id||''),text:String(i.text||''),evidence:String(i.evidence||''),reason:String(i.reason||''),conversation_id:chat.id});st.fresh.add(m.memory_id);st.sel=m.memory_id;logAct({op:`changed v${m.version-1}→v${m.version}`,text:m.text,detail:before?`was: ${before.text}`:'',c:'--revise'});chipFor(bubbleEl,`changed a memory (v${m.version})`,'--revise');return{updated:{memory_id:m.memory_id,text:m.text,version:m.version}};})},
+    {name:'memory_forget',description:'Stop using a memory because Maggie asked to forget it. It stays in history for staff.',
+      inputSchema:{type:'object',properties:{memory_id:{type:'string'},reason:{type:'string'},evidence:{type:'string'}},required:['memory_id','reason']},
+      execute:run('forget','--retract',i=>{const m=S.setStatus({memory_id:String(i.memory_id||''),op:'retract',reason:String(i.reason||''),evidence:String(i.evidence||''),conversation_id:chat.id});st.fresh.add(m.memory_id);st.sel=m.memory_id;logAct({op:'forgot',text:m.text,detail:String(i.reason||''),c:'--retract'});chipFor(bubbleEl,'forgot a memory','--retract');return{forgotten:m.memory_id};})},
+  ];
+}
+
+async function send(text){
+  text=text.trim();if(!text||chat.busy)return;
+  if(!sample){sys('Talking to Noor needs Claude, which isn\'t available in this view. The dashboard below still works.');return;}
+  chat.busy=true;$('#send').disabled=true;$('#say').value='';
+  bubble('her',text);chat.turns.push({role:'user',content:text});
+  const reply=bubble('noor','Thinking…');const body=reply.querySelector('.body');
+  chat.ctl=new AbortController();
+  try{
+    const input=[{role:'user',content:RULES()},{role:'assistant',content:'Understood.'},...chat.turns];
+    const {text:answer}=await sample(input,{cache:false,modelTier:'quick',signal:chat.ctl.signal,tools:tools(reply),onText:({text})=>{body.textContent=text;}});
+    body.textContent=answer||'…';chat.turns.push({role:'assistant',content:answer||'…'});
+    if(speakOn&&tts&&answer)tts.speak(answer).catch(()=>{});
+  }catch(e){
+    chat.turns.pop();
+    body.textContent=e.text||'';
+    const why={not_granted:'Claude wasn\'t allowed for this page, so Noor can\'t reply. The dashboard still works.',rate_limited:'Too many messages at once. Wait a moment and try again.',cancelled:'Stopped.'}[e.code]||('Noor couldn\'t reply: '+(e.message||e.code||'unknown error'));
+    if(!e.text)reply.remove();sys(why);
+  }finally{chat.busy=false;$('#send').disabled=false;renderAll();}
+}
+$('#compose').addEventListener('submit',e=>{e.preventDefault();send($('#say').value);});
+$('#say').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send($('#say').value);}});
+$('#tryrow').addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)send(b.dataset.say);});
+$('#newchat').addEventListener('click',()=>{chat.ctl?.abort();newConversation();});
+$('#reset').addEventListener('click',()=>{if($('#reset').dataset.armed){try{localStorage.removeItem(KEY);}catch{}S=seedStore();save();st.sel=null;delete $('#reset').dataset.armed;$('#reset').textContent='Reset demo';$('#detail').innerHTML='<div class="empty">Select a memory.</div>';newConversation();toast('Demo reset');}
+  else{$('#reset').dataset.armed='1';$('#reset').textContent='Click again to reset';setTimeout(()=>{delete $('#reset').dataset.armed;$('#reset').textContent='Reset demo';},4000);}});
+
+/* voice in and out, where this viewer offers them */
+$('#speak').addEventListener('click',()=>{speakOn=!speakOn;$('#speak').classList.toggle('on',speakOn);$('#speak').setAttribute('aria-pressed',speakOn);$('#speak').textContent=speakOn?'Speaking replies':'Speak replies';if(!speakOn)tts?.stop?.();});
+$('#mic').addEventListener('click',()=>{if(!dict)return;if($('#mic').classList.contains('live')){dict.stop().catch(()=>{});return;}
+  dict.start().catch(e=>{if(e?.code==='not_granted')$('#mic').hidden=true;else toast('Microphone unavailable');});});
+
+newConversation();
+(async()=>{
+  const c=window.claude;if(!c?.use)return;
+  c.use('sample').then(s=>{sample=s;}).catch(()=>{});
+  c.use('tts').then(t=>{if(!t)return;tts=t;$('#speak').hidden=false;t.onState?.(({state})=>{if(state==='idle'&&speakOn)$('#speak').textContent='Speaking replies';});}).catch(()=>{});
+  c.use('dictation').then(d=>{if(!d)return;dict=d;$('#mic').hidden=false;
+    d.onPartial(({text})=>{$('#say').placeholder=text||'Listening…';});
+    d.onFinal(({text})=>{const b=$('#say');b.value=(b.value?b.value+' ':'')+text;b.placeholder='Say something to Noor…';});
+    d.onState(({state})=>{const live=state==='listening'||state==='starting';$('#mic').classList.toggle('live',live);$('#mic').title=live?'Stop and send':'Speak instead of typing';
+      if(state==='idle'&&$('#say').value.trim())send($('#say').value);});}).catch(()=>{});
+})();
+}
+</script>
