@@ -1,0 +1,13 @@
+{
+  "name": "noor-memory",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Versioned, auditable memory for the Noor voice agent, with a dashboard.",
+  "type": "module",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node --no-warnings server.mjs",
+    "demo": "node --no-warnings seed.mjs && MEMORY_DB=./noor-demo.db node --no-warnings server.mjs",
+    "test": "node --no-warnings --test test.mjs"
+  }
+}

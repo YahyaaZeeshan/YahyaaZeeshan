@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noor Memory</title>
+<style>
+:root{
+  --bg:#F4F6F5;--panel:#FFFFFF;--ink:#1D2A2E;--muted:#5C6D72;--line:#D9E1DE;--line2:#EBF0EE;
+  --accent:#2F6E8F;--accent-t:#E1EEF5;
+  --create:#3C8D57;--revise:#B7791F;--retract:#B23A3A;--lock:#6B4FA0;--restore:#2F6E8F;
+  --chat:#7FA7BE;--search:#2F6E8F;
+  --voice:#2F6E8F;--whatsapp:#3C8D57;--staff:#6B4FA0;--dashboard:#8A6D3B;--import:#7A8A8F;
+  --chip:#EEF3F1;--warn-t:#FBEFD9;--bad-t:#F7E0E0;--ok-t:#DFF0E4;--lock-t:#ECE5F6;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121819;--panel:#1A2224;--ink:#E3ECEA;--muted:#9AABAF;--line:#2C383B;--line2:#222C2E;
+  --accent:#7DB8D6;--accent-t:#1E3340;--chip:#232E31;--warn-t:#3A2E17;--bad-t:#3B1F1F;--ok-t:#1D3324;--lock-t:#2B2340;
+  --create:#6FC08A;--revise:#E0A84A;--retract:#E07272;--lock:#A98BE0;--restore:#7DB8D6;--chat:#4E7A93;--search:#7DB8D6;
+  --voice:#7DB8D6;--whatsapp:#6FC08A;--staff:#A98BE0;--dashboard:#D0B07A;--import:#9AABAF;
+}}
+:root[data-theme="dark"]{
+  --bg:#121819;--panel:#1A2224;--ink:#E3ECEA;--muted:#9AABAF;--line:#2C383B;--line2:#222C2E;
+  --accent:#7DB8D6;--accent-t:#1E3340;--chip:#232E31;--warn-t:#3A2E17;--bad-t:#3B1F1F;--ok-t:#1D3324;--lock-t:#2B2340;
+  --create:#6FC08A;--revise:#E0A84A;--retract:#E07272;--lock:#A98BE0;--restore:#7DB8D6;--chat:#4E7A93;--search:#7DB8D6;
+  --voice:#7DB8D6;--whatsapp:#6FC08A;--staff:#A98BE0;--dashboard:#D0B07A;--import:#9AABAF;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+header h1{font-size:1.15rem;margin:0;margin-right:auto}
+header h1 span{color:var(--muted);font-weight:500}
+label.inline{display:flex;gap:6px;align-items:center;font-size:.85rem;color:var(--muted)}
+select,input,textarea,button{font:inherit;color:inherit}
+select,input[type=text],input[type=search],textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+button.danger{color:var(--retract)}
+main{max-width:1280px;margin:0 auto;padding:18px 20px 40px;display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.card h2{font-size:.95rem;margin:0 0 10px}
+.card h2 small{color:var(--muted);font-weight:500;margin-left:6px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.kpi b{display:block;font-size:1.6rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:.8rem}
+.charts{display:grid;grid-template-columns:1.2fr 1.2fr .9fr;gap:16px;align-items:start}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.78rem;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+svg text{fill:var(--muted);font-size:10px}
+.hbar{display:grid;grid-template-columns:90px 1fr 34px;gap:6px;align-items:center;font-size:.82rem;margin:5px 0}
+.hbar .track{height:12px;background:var(--line2);border-radius:6px;overflow:hidden}
+.hbar .fill{height:100%;border-radius:6px}
+.hbar b{text-align:right;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.filters input[type=search]{flex:1;min-width:160px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line2);vertical-align:top}
+th{font-size:.75rem;color:var(--muted);font-weight:600;white-space:nowrap;cursor:pointer;user-select:none}
+th[data-sort]::after{content:"";margin-left:4px}
+th.asc::after{content:"▲"}th.desc::after{content:"▼"}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--line2)}
+tbody tr.sel{background:var(--accent-t)}
+tr.retracted td.text{color:var(--muted);text-decoration:line-through}
+.chip{display:inline-block;font-size:.72rem;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--chip);white-space:nowrap}
+.chip.lock{background:var(--lock-t);color:var(--lock)}
+.chip.retracted{background:var(--bad-t);color:var(--retract)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.pingbar{display:inline-block;height:6px;background:var(--search);border-radius:3px;vertical-align:middle;margin-left:6px;opacity:.7}
+.muted{color:var(--muted)}
+.empty{color:var(--muted);padding:18px 4px;text-align:center}
+/* detail */
+#detail .head{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+#detail h3{margin:0;font-size:1.05rem}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chain{list-style:none;margin:8px 0 0;padding:0;position:relative}
+.chain::before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.chain li{position:relative;padding:0 0 14px 28px}
+.chain li::before{content:"";position:absolute;left:3px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--panel);border:3px solid var(--c,var(--muted))}
+.chain .op{font-weight:700;font-size:.78rem;color:var(--c)}
+.chain .t{margin:2px 0}
+.chain .old{color:var(--muted);text-decoration:line-through;font-size:.85rem}
+.chain q{display:block;font-style:italic;background:var(--chip);border-left:3px solid var(--c,var(--line));padding:4px 8px;margin:4px 0;border-radius:4px;font-size:.85rem}
+.chain q::before,.chain q::after{content:""}
+.meta{font-size:.76rem;color:var(--muted)}
+.feed{list-style:none;margin:0;padding:0;max-height:520px;overflow:auto}
+.feed li{padding:7px 0;border-bottom:1px solid var(--line2);font-size:.84rem}
+.feed li b{color:var(--c)}
+a{color:var(--accent)}
+.reads{font-size:.8rem;max-height:220px;overflow:auto}
+form.add{display:grid;gap:8px}
+form.add textarea{min-height:56px;resize:vertical}
+form.add .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:8px;font-size:.85rem;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:520px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog form{display:grid;gap:8px}
+dialog textarea{min-height:70px}
+@media (max-width:1000px){.charts,.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){header,main{padding-left:16px;padding-right:16px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}th.hide-sm,td.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Noor <span>· memory</span></h1>
+  <label class="inline">Person <select id="person"></select></label>
+  <label class="inline">Range <select id="days"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option><option value="90">90 days</option></select></label>
+  <label class="inline">You are <input type="text" id="staff" placeholder="staff name" size="12"></label>
+  <button id="refresh" title="Reload">Refresh</button>
+</header>
+
+<main>
+  <section class="kpis" id="kpis" aria-label="Summary"></section>
+
+  <section class="charts">
+    <div class="card"><h2>Memory changes per day <small>added, changed, forgotten</small></h2><div id="chEvents"></div>
+      <div class="legend"><span><i style="background:var(--create)"></i>added</span><span><i style="background:var(--revise)"></i>changed</span><span><i style="background:var(--retract)"></i>forgotten</span><span><i style="background:var(--lock)"></i>locked / unlocked</span></div></div>
+    <div class="card"><h2>Pings per day <small>memories sent to Noor</small></h2><div id="chPings"></div>
+      <div class="legend"><span><i style="background:var(--chat)"></i>loaded at chat start</span><span><i style="background:var(--search)"></i>found by search mid-chat</span></div></div>
+    <div class="card"><h2>Where memories come from</h2><div id="chChannels"></div><h2 style="margin-top:14px">Kinds</h2><div id="chKinds"></div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Memories <small id="count"></small></h2>
+      <div class="filters">
+        <input type="search" id="q" placeholder="Filter text…" aria-label="Filter memories">
+        <select id="status" aria-label="Status"><option value="">All</option><option value="active" selected>Active</option><option value="retracted">Forgotten</option></select>
+        <select id="kind" aria-label="Kind"><option value="">All kinds</option></select>
+        <select id="via" aria-label="Added via"><option value="">Any channel</option></select>
+      </div>
+      <div class="tw"><table>
+        <thead><tr>
+          <th data-sort="text">Memory</th><th data-sort="kind" class="hide-sm">Kind</th><th data-sort="created_via">Added via</th>
+          <th data-sort="version" class="num">Ver.</th><th data-sort="pings" class="num">Pings</th><th data-sort="last_pinged_at" class="hide-sm">Last ping</th><th data-sort="updated_at" class="hide-sm">Changed</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </div>
+
+    <div style="display:grid;gap:16px">
+      <div class="card" id="detail"><div class="empty">Select a memory to see its chain of changes and every time it was pinged.</div></div>
+      <div class="card">
+        <h2>Add a memory <small>as staff</small></h2>
+        <form class="add" id="addForm">
+          <textarea name="text" required maxlength="500" placeholder="e.g. Allergic to penicillin"></textarea>
+          <div class="row">
+            <select name="kind" aria-label="Kind"></select>
+            <label class="inline"><input type="checkbox" name="locked"> Locked (only staff can change)</label>
+            <button class="primary" type="submit">Add</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Activity <small>every change, newest first; this log can't be edited</small></h2>
+    <ul class="feed" id="feed"></ul>
+  </section>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm">
+  <h3 id="dlgTitle" style="margin:0"></h3>
+  <textarea id="dlgText" maxlength="500"></textarea>
+  <input type="text" id="dlgReason" placeholder="Reason (kept in history)" maxlength="300">
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button value="cancel" type="button" id="dlgCancel">Cancel</button><button class="primary" value="ok" id="dlgOk">Save</button></div>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const KINDS = ['like','dislike','person','episode','life_story','health','routine','preference','other'];
+const OPS = {create:['added','--create'],revise:['changed','--revise'],retract:['forgotten','--retract'],restore:['restored','--restore'],lock:['locked','--lock'],unlock:['unlocked','--lock']};
+const CH = ['voice','whatsapp','staff','dashboard','import'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css = v => `var(${v})`;
+const store = { get(k,d){try{return localStorage.getItem(k) ?? d}catch{return d}}, set(k,v){try{localStorage.setItem(k,v)}catch{}} };
+const state = { person:'', memories:[], sel:null, sort:['pings','desc'] };
+
+const fmtDay = iso => iso ? new Date(iso).toLocaleDateString(undefined,{day:'numeric',month:'short'}) : '—';
+const fmtTime = iso => iso ? new Date(iso).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '—';
+function ago(iso){ if(!iso) return 'never'; const d=(Date.now()-Date.parse(iso))/86400000; if(d<1/24) return 'just now'; if(d<1) return Math.round(d*24)+'h ago'; return Math.round(d)+'d ago'; }
+
+async function api(path, body){
+  const r = await fetch(path, body ? {method:'POST',headers:{'content-type':'application/json','x-staff-name':$('#staff').value.trim()||'dashboard'},body:JSON.stringify(body)} : {});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2600); }
+
+async function loadPeople(){
+  const people = await api('/api/people');
+  const sel = $('#person');
+  sel.innerHTML = people.length ? people.map(p=>`<option value="${esc(p.person_id)}">${esc(p.person_id)} (${p.memories})</option>`).join('') : '<option value="">no one yet</option>';
+  const saved = store.get('noor.person','');
+  if (people.some(p=>p.person_id===saved)) sel.value = saved;
+  state.person = sel.value;
+}
+
+async function loadAll(){
+  if(!state.person){ $('#rows').innerHTML='<tr><td colspan="7" class="empty">No memories saved yet.</td></tr>'; return; }
+  const p = encodeURIComponent(state.person), days = $('#days').value;
+  const [stats, mems, events] = await Promise.all([api(`/api/stats?person_id=${p}&days=${days}`), api(`/api/memories?person_id=${p}`), api(`/api/events?person_id=${p}&limit=200`)]);
+  state.memories = mems;
+  renderKpis(stats); renderCharts(stats, +days); renderFilters(); renderRows(); renderFeed(events);
+  if (state.sel) showDetail(state.sel, false);
+}
+
+function renderKpis(s){
+  const k = [['Active memories',s.active],['Locked (fixed)',s.locked],['Changes made',s.revisions],['Forgotten',s.retracted],['Pings, all time',s.pings_total],['Never pinged',s.never_pinged]];
+  $('#kpis').innerHTML = k.map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+}
+
+function dayList(n){ const out=[]; const end=new Date(); end.setUTCHours(0,0,0,0); for(let i=n-1;i>=0;i--) out.push(new Date(end-i*86400000).toISOString().slice(0,10)); return out; }
+function stacked(el, days, series, rows, key){
+  const data = days.map(d=>Object.fromEntries(series.map(([k])=>[k,0])));
+  rows.forEach(r=>{ const i=days.indexOf(r.day); if(i<0) return; const k=key(r); if(k in data[i]) data[i][k]+=r.n; });
+  const W=520,H=150,pad=22, max=Math.max(1,...data.map(o=>Object.values(o).reduce((a,b)=>a+b,0)));
+  const bw=(W-pad)/days.length;
+  let bars='';
+  data.forEach((o,i)=>{ let y=H-16; const tot=Object.values(o).reduce((a,b)=>a+b,0);
+    series.forEach(([k,color,label])=>{ const h=o[k]/max*(H-30); if(!h) return; y-=h; bars+=`<rect x="${pad+i*bw+2}" y="${y}" width="${Math.max(bw-4,2)}" height="${h}" rx="2" fill="${css(color)}"><title>${days[i]}: ${o[k]} ${label}</title></rect>`; });
+    if(tot) bars+=`<text x="${pad+i*bw+bw/2}" y="${y-3}" text-anchor="middle">${tot}</text>`;
+  });
+  const step=Math.ceil(days.length/7);
+  const labels=days.map((d,i)=> i%step===0 ? `<text x="${pad+i*bw+bw/2}" y="${H-3}" text-anchor="middle">${fmtDay(d+'T12:00:00Z')}</text>`:'').join('');
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(el.previousElementSibling.textContent)}"><line x1="${pad}" x2="${W}" y1="${H-16}" y2="${H-16}" stroke="var(--line)"/><text x="0" y="12">${max}</text>${bars}${labels}</svg>`;
+}
+function hbars(el, rows, colorOf){
+  const max=Math.max(1,...rows.map(r=>r.n));
+  el.innerHTML = rows.length ? rows.map(r=>`<div class="hbar"><span>${esc(r.label)}</span><div class="track"><div class="fill" style="width:${r.n/max*100}%;background:${colorOf(r)}"></div></div><b>${r.n}</b></div>`).join('') : '<div class="empty">—</div>';
+}
+function renderCharts(s, n){
+  const days = dayList(n);
+  const opKey = r => r.op==='unlock' ? 'lock' : (r.op==='restore' ? 'create' : r.op);
+  stacked($('#chEvents'), days, [['create','--create','added'],['revise','--revise','changed'],['retract','--retract','forgotten'],['lock','--lock','lock changes']], s.events_per_day, opKey);
+  stacked($('#chPings'), days, [['chat_start','--chat','at chat start'],['search','--search','by search']], s.pings_per_day, r=>r.purpose);
+  hbars($('#chChannels'), s.created_by_channel.map(r=>({label:r.channel,n:r.n,ch:r.channel})), r=>css('--'+(CH.includes(r.ch)?r.ch:'import')));
+  hbars($('#chKinds'), s.by_kind.map(r=>({label:r.kind.replace('_',' '),n:r.n})), ()=>css('--accent'));
+}
+
+function renderFilters(){
+  const fill=(sel,vals,all)=>{ const cur=sel.value; sel.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join(''); if(vals.includes(cur)) sel.value=cur; };
+  fill($('#kind'), [...new Set(state.memories.map(m=>m.kind))].sort(), 'All kinds');
+  fill($('#via'), [...new Set(state.memories.map(m=>m.created_via))].sort(), 'Any channel');
+}
+function renderRows(){
+  const q=$('#q').value.trim().toLowerCase(), st=$('#status').value, kd=$('#kind').value, via=$('#via').value;
+  const [sk,dir]=state.sort;
+  const list=state.memories.filter(m=>(!st||m.status===st)&&(!kd||m.kind===kd)&&(!via||m.created_via===via)&&(!q||m.text.toLowerCase().includes(q)))
+    .sort((a,b)=>{ const x=a[sk]??'', y=b[sk]??''; return (x>y?1:x<y?-1:0)*(dir==='asc'?1:-1); });
+  const maxP=Math.max(1,...state.memories.map(m=>m.pings));
+  document.querySelectorAll('th[data-sort]').forEach(th=>th.className=(th.className.replace(/\b(asc|desc)\b/g,'').trim()+' '+(th.dataset.sort===sk?dir:'')).trim());
+  $('#count').textContent = `${list.length} shown`;
+  $('#rows').innerHTML = list.length ? list.map(m=>`<tr data-id="${m.memory_id}" class="${m.status} ${m.memory_id===state.sel?'sel':''}" tabindex="0">
+    <td class="text">${esc(m.text)} ${m.locked?'<span class="chip lock" title="Only staff can change this">locked</span>':''} ${m.status==='retracted'?'<span class="chip retracted">forgotten</span>':''}</td>
+    <td class="hide-sm"><span class="chip">${esc(m.kind.replace('_',' '))}</span></td>
+    <td><span class="dot" style="background:${css('--'+(CH.includes(m.created_via)?m.created_via:'import'))}"></span>${esc(m.created_via)}<div class="meta">${fmtDay(m.created_at)}</div></td>
+    <td class="num">v${m.version}</td>
+    <td class="num">${m.pings}<span class="pingbar" style="width:${Math.round(m.pings/maxP*40)}px"></span></td>
+    <td class="hide-sm muted">${ago(m.last_pinged_at)}</td>
+    <td class="hide-sm muted">${fmtDay(m.updated_at)}</td></tr>`).join('') : '<tr><td colspan="7" class="empty">Nothing matches.</td></tr>';
+}
+
+function renderFeed(events){
+  $('#feed').innerHTML = events.length ? events.map(e=>{ const [label,c]=OPS[e.op]||[e.op,'--muted'];
+    return `<li style="--c:${css(c)}"><b>${label}</b> <a href="#" data-id="${e.memory_id}">${esc(e.text||e.memory_id)}</a>
+      <div class="meta">${fmtTime(e.ts)} · ${esc(e.actor)} via ${esc(e.channel)}${e.conversation_id?` · chat ${esc(e.conversation_id)}`:''}${e.reason?` · “${esc(e.reason)}”`:''}</div></li>`; }).join('') : '<li class="empty">No activity yet.</li>';
+}
+
+async function showDetail(id, scroll=true){
+  state.sel=id; renderRows();
+  const [m, hist, reads] = await Promise.all([api(`/api/memories/${id}`), api(`/api/memories/${id}/history`), api(`/api/memories/${id}/reads`)]);
+  let prevText=null;
+  const chain = hist.map(e=>{ const [label,c]=OPS[e.op]||[e.op,'--muted'];
+    const changed = e.op==='revise' && prevText!==null && prevText!==e.text;
+    const html = `<li style="--c:${css(c)}"><span class="op">v${e.version} · ${label}</span>
+      ${changed?`<div class="old">${esc(prevText)}</div>`:''}
+      ${(e.op==='create'||e.op==='revise')?`<div class="t">${esc(e.text)}</div>`:''}
+      ${e.evidence?`<q>${esc(e.evidence)}</q>`:''}
+      ${e.reason?`<div class="meta">Reason: ${esc(e.reason)}</div>`:''}
+      <div class="meta">${fmtTime(e.ts)} · ${esc(e.actor)} via ${esc(e.channel)}${e.conversation_id?` · chat ${esc(e.conversation_id)}`:''} · event #${e.event_id}${e.prev_event_id?` ← #${e.prev_event_id}`:''}</div></li>`;
+    if(e.op==='create'||e.op==='revise') prevText=e.text; return html; }).join('');
+  const byPurpose = reads.reduce((a,r)=>(a[r.purpose]=(a[r.purpose]||0)+1,a),{});
+  $('#detail').innerHTML = `<div class="head"><div><h3>${esc(m.text)}</h3>
+      <div class="meta">${esc(m.memory_id)} · ${esc(m.kind)} · source: ${esc(m.source)} · v${m.version} ${m.locked?'· <span class="chip lock">locked</span>':''} ${m.status==='retracted'?'· <span class="chip retracted">forgotten</span>':''}</div></div></div>
+    <div class="actions">
+      ${m.status==='active'?`<button data-act="revise">Edit</button>`:''}
+      <button data-act="${m.locked?'unlock':'lock'}">${m.locked?'Unlock':'Lock'}</button>
+      ${m.status==='active'?`<button class="danger" data-act="retract">Forget</button>`:`<button data-act="restore">Restore</button>`}
+    </div>
+    <h2>Chain of changes <small>oldest first</small></h2><ol class="chain">${chain}</ol>
+    <h2>Pinged ${m.pings} times <small>${Object.entries(byPurpose).map(([k,v])=>`${v} ${k==='chat_start'?'at chat start':'by search'}`).join(', ')||''} · last ${ago(m.last_pinged_at)}</small></h2>
+    <div class="reads">${reads.length?`<table><thead><tr><th>When</th><th>Why</th><th>Her words</th><th class="num">Rank</th></tr></thead><tbody>${reads.map(r=>`<tr><td>${fmtTime(r.ts)}</td><td>${r.purpose==='chat_start'?'chat start':'search'}</td><td>${esc(r.query||'—')}</td><td class="num">${r.rank}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Never sent to Noor yet.</div>'}</div>`;
+  if(scroll && window.innerWidth<1000) $('#detail').scrollIntoView({behavior:'smooth'});
+}
+
+function ask(title, text, withText){
+  return new Promise(res=>{ const d=$('#dlg'); $('#dlgTitle').textContent=title; $('#dlgText').value=text||''; $('#dlgText').style.display=withText?'':'none'; $('#dlgReason').value='';
+    d.onclose=()=>res(d.returnValue==='ok'?{text:$('#dlgText').value.trim(),reason:$('#dlgReason').value.trim()}:null); d.returnValue=''; d.showModal(); });
+}
+$('#dlgCancel').onclick=()=>$('#dlg').close('cancel');
+
+$('#detail').addEventListener('click', async e=>{
+  const act=e.target.dataset.act; if(!act) return;
+  const m=state.memories.find(x=>x.memory_id===state.sel);
+  const titles={revise:'Edit memory (the old version stays in the chain)',retract:'Forget this memory? It stays in history.',restore:'Restore this memory',lock:'Lock: only staff can change it',unlock:'Unlock: Noor can change it again'};
+  const r=await ask(titles[act], m?.text, act==='revise'); if(!r) return;
+  try{ await api(`/api/memories/${state.sel}/${act}`, r); toast('Saved'); await loadAll(); }catch(err){ toast(err.message); }
+});
+$('#rows').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-id]'); if(tr) showDetail(tr.dataset.id); });
+$('#rows').addEventListener('keydown', e=>{ if(e.key==='Enter'){ const tr=e.target.closest('tr[data-id]'); if(tr) showDetail(tr.dataset.id); }});
+$('#feed').addEventListener('click', e=>{ const a=e.target.closest('a[data-id]'); if(a){ e.preventDefault(); $('#status').value=''; showDetail(a.dataset.id); }});
+document.querySelectorAll('th[data-sort]').forEach(th=>th.addEventListener('click',()=>{ const k=th.dataset.sort; state.sort=[k, state.sort[0]===k&&state.sort[1]==='desc'?'asc':'desc']; renderRows(); }));
+['#q','#status','#kind','#via'].forEach(s=>$(s).addEventListener('input',renderRows));
+$('#person').addEventListener('change',e=>{ state.person=e.target.value; state.sel=null; store.set('noor.person',state.person); $('#detail').innerHTML='<div class="empty">Select a memory.</div>'; loadAll(); });
+$('#days').addEventListener('change',loadAll);
+$('#refresh').addEventListener('click',()=>loadPeople().then(loadAll));
+$('#staff').value=store.get('noor.staff',''); $('#staff').addEventListener('change',e=>store.set('noor.staff',e.target.value.trim()));
+$('#addForm [name=kind]').innerHTML=KINDS.map(k=>`<option>${k}</option>`).join('');
+$('#addForm').addEventListener('submit', async e=>{ e.preventDefault(); const f=new FormData(e.target);
+  if(!state.person){ toast('Pick a person first'); return; }
+  try{ await api('/api/memories',{person_id:state.person,text:f.get('text'),kind:f.get('kind'),source:'staff',locked:!!f.get('locked')}); e.target.reset(); toast('Added'); await loadAll(); }catch(err){ toast(err.message); } });
+
+loadPeople().then(loadAll).catch(err=>toast('Could not load: '+err.message));
+setInterval(()=>{ if(!document.hidden && !$('#dlg').open) loadAll().catch(()=>{}); }, 15000);
+</script>
+</body>
+</html>
